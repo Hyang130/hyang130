@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>日日顺 · 三级异常处理知识库</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* ===== 全局重置 & 变量 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a6cf0;
+            --primary-light: #e8f0fe;
+            --primary-dark: #0f4fa8;
+            --bg: #f5f7fb;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #475569;
+            --border: #d1d9e6;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+            --transition: 0.2s ease;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --hover-bg: #f1f5f9;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 1400px;
+            height: 100%;
+            max-height: 900px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.10);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        /* ===== 顶部栏 ===== */
+        .app-header {
+            padding: 18px 28px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: var(--card-bg);
+            flex-shrink: 0;
+        }
+
+        .app-header .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 20px;
+            color: var(--primary);
+        }
+        .app-header .logo i {
+            font-size: 26px;
+        }
+        .app-header .logo span {
+            color: var(--text);
+            font-weight: 400;
+            font-size: 14px;
+            margin-left: 6px;
+            opacity: 0.7;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        .header-right i {
+            margin-right: 4px;
+        }
+        .header-right .badge {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        /* ===== 主体：左右布局 ===== */
+        .main-body {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* ===== 左侧导航 ===== */
+        .sidebar {
+            width: 300px;
+            min-width: 260px;
+            background: var(--card-bg);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 12px 0 20px 0;
+            flex-shrink: 0;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+
+        .nav-tree {
+            list-style: none;
+            padding: 0 12px;
+        }
+
+        .nav-tree .category {
+            margin-bottom: 4px;
+        }
+
+        .nav-tree .category-header {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--text);
+            transition: background var(--transition);
+            gap: 8px;
+            user-select: none;
+        }
+        .nav-tree .category-header:hover {
+            background: var(--hover-bg);
+        }
+        .nav-tree .category-header i {
+            width: 20px;
+            color: var(--primary);
+        }
+        .nav-tree .category-header .arrow {
+            margin-left: auto;
+            transition: transform 0.25s;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .nav-tree .category-header .arrow.open {
+            transform: rotate(90deg);
+        }
+
+        .nav-tree .scene-list {
+            list-style: none;
+            padding-left: 20px;
+            margin: 2px 0 6px 0;
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height 0.3s ease;
+        }
+        .nav-tree .scene-list.open {
+            max-height: 500px; /* 足够展开 */
+        }
+
+        .nav-tree .scene-item {
+            padding: 7px 14px 7px 30px;
+            margin: 2px 0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-tree .scene-item:hover {
+            background: var(--hover-bg);
+            color: var(--text);
+        }
+        .nav-tree .scene-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .nav-tree .scene-item.active::before {
+            content: "✓";
+            position: absolute;
+            left: 8px;
+            color: var(--primary);
+            font-weight: 700;
+        }
+        .nav-tree .scene-item .count {
+            margin-left: auto;
+            font-size: 11px;
+            background: var(--border);
+            padding: 0 10px;
+            border-radius: 20px;
+            color: var(--text-secondary);
+        }
+
+        /* ===== 右侧内容区 ===== */
+        .content {
+            flex: 1;
+            padding: 20px 30px 12px 30px;
+            overflow-y: auto;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 面包屑 */
+        .breadcrumb {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .breadcrumb .sep {
+            color: var(--border);
+        }
+        .breadcrumb .current {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* 详情卡片 */
+        .detail-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 24px 28px;
+            flex: 1;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .detail-card .scene-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .detail-card .scene-title .tag {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 13px;
+            padding: 2px 14px;
+            border-radius: 30px;
+            font-weight: 500;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 900px) {
+            .module-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .module-item {
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 16px 18px;
+            border-left: 4px solid var(--primary);
+            transition: all 0.2s;
+        }
+        .module-item:hover {
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+        .module-item .mod-title {
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+        .module-item .mod-title i {
+            color: var(--primary);
+            width: 20px;
+        }
+        .module-item .mod-body {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .module-item .mod-body ul, .module-item .mod-body ol {
+            padding-left: 18px;
+        }
+        .module-item .mod-body li {
+            margin-bottom: 4px;
+        }
+
+        /* 赔付表格 */
+        .pay-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+        .pay-table th {
+            background: var(--primary);
+            color: #fff;
+            padding: 6px 10px;
+            text-align: left;
+            font-weight: 500;
+        }
+        .pay-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        .pay-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 话术复制按钮 */
+        .copy-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 10px;
+        }
+        .copy-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* 注意事项特殊样式 */
+        .module-item.note {
+            border-left-color: #e67e22;
+            background: #fef9f0;
+        }
+        .module-item.note .mod-title i {
+            color: #e67e22;
+        }
+
+        /* 底部反馈 */
+        .footer-feedback {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .footer-feedback .hint {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .footer-feedback .hint i {
+            color: var(--primary);
+        }
+        .btn-feedback {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 8px 24px;
+            border-radius: 30px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-feedback:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(26, 108, 240, 0.3);
+        }
+
+        /* 模态框（反馈弹窗） */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            max-width: 500px;
+            width: 90%;
+            padding: 30px 32px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            animation: fadeIn 0.25s ease;
+        }
+        .modal-box h3 {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .modal-box .sub {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 18px;
+        }
+        .modal-box label {
+            display: block;
+            font-weight: 500;
+            margin-top: 12px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .modal-box textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+        }
+        .modal-box .info-row {
+            background: var(--bg);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 8px 0;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .modal-actions .btn {
+            padding: 8px 24px;
+            border: none;
+            border-radius: 30px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .modal-actions .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .modal-actions .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+        .modal-actions .btn-secondary {
+            background: var(--border);
+            color: var(--text-secondary);
+        }
+        .modal-actions .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+        .empty-state i {
+            font-size: 56px;
+            margin-bottom: 16px;
+        }
+
+        /* 滚动条整体 */
+        .content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .content::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 768px) {
+            .app-wrapper { max-height: none; height: 100vh; border-radius: 0; padding: 0; }
+            .sidebar { width: 100%; min-width: unset; border-right: none; border-bottom: 1px solid var(--border); max-height: 250px; }
+            .main-body { flex-direction: column; }
+            .content { padding: 16px; }
+            .detail-card { padding: 16px; }
+            .module-grid { grid-template-columns: 1fr; }
+            .app-header { padding: 12px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <!-- 顶部 -->
+    <header class="app-header">
+        <div class="logo">
+            <i class="fas fa-boxes"></i>
+            日日顺 · 三级异常知识库
+            <span>v2.0</span>
+        </div>
+        <div class="header-right">
+            <span><i class="fas fa-user"></i> 配送员 · 张师傅</span>
+            <span class="badge"><i class="fas fa-database"></i> 19个场景</span>
+        </div>
+    </header>
+
+    <!-- 主体 -->
+    <div class="main-body">
+        <!-- 左侧导航 -->
+        <nav class="sidebar" id="sidebar">
+            <ul class="nav-tree" id="navTree">
+                <!-- JS 动态渲染 -->
+            </ul>
+        </nav>
+
+        <!-- 右侧内容 -->
+        <div class="content" id="contentArea">
+            <!-- 面包屑 -->
+            <div class="breadcrumb" id="breadcrumb">
+                <span>🏠 知识库</span>
+                <span class="sep">›</span>
+                <span id="bcCategory">请选择场景</span>
+                <span class="sep">›</span>
+                <span class="current" id="bcScene">—</span>
+            </div>
+
+            <!-- 详情卡片 -->
+            <div class="detail-card" id="detailCard">
+                <!-- 由 JS 动态渲染 -->
+            </div>
+
+            <!-- 底部反馈 -->
+            <div class="footer-feedback">
+                <span class="hint"><i class="fas fa-lightbulb"></i> 有更好的处置方式？点击提交优化建议</span>
+                <button class="btn-feedback" id="feedbackBtn"><i class="fas fa-pen"></i> 提交优化建议</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 反馈模态框 -->
+<div class="modal-overlay" id="feedbackModal">
+    <div class="modal-box">
+        <h3><i class="fas fa-comment-dots" style="color:var(--primary);"></i> 优化建议</h3>
+        <div class="sub">您的反馈将推动知识库持续迭代</div>
+        <div class="info-row" id="modalContext">场景：<span id="modalSceneName">—</span> ｜ 用户：配送员</div>
+        <label for="fbText">建议内容 <span style="color:var(--text-secondary);font-weight:400;">（请描述优化点或新场景）</span></label>
+        <textarea id="fbText" placeholder="例如：建议增加关于……的处置步骤……"></textarea>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" id="modalCancel">取消</button>
+            <button class="btn btn-primary" id="modalSubmit">提交反馈</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ============================================================
+        // 1. 知识库数据（完整三级结构）
+        // ============================================================
+        const knowledgeData = [
+            {
+                id: 'cat1',
+                name: '货物破损',
+                icon: 'fa-box-open',
+                scenes: [
+                    {
+                        id: 's1-1',
+                        name: '外包装完好但内部磕碰',
+                        cause: '干线运输急刹、中转装卸抛放，家电内部缓冲泡沫移位，外部纸箱无痕迹但机身磕碰凹陷。',
+                        steps: [
+                            '现场主动协同客户开箱，六面完整拍摄外包装 + 破损部位特写留存影像；',
+                            '第一时间向客户致歉，明确告知属于物流责任，无需客户承担损失；',
+                            '线上同步网点客服、调度，上传全部取证照片，登记货损异常台账；',
+                            '核验破损程度，按标准协商赔付，分现场小额补偿 / 走售后退换货两条路径；',
+                            '全程同步系统更新订单状态，留存沟通记录闭环归档。'
+                        ],
+                        script: '实在不好意思，运输途中缓冲没做好导致机器磕碰，责任完全在我们物流，我马上按公司标准给您处理，不会让您有任何损失，您放心。',
+                        compensation: [
+                            { level: '轻微划痕凹陷', criteria: '机器功能完好，仅外观影响', amount: '售价 5%-10%', approval: '现场配送员' },
+                            { level: '功能受损无法使用', criteria: '内部零件损坏，影响使用', amount: '全额维修/换新', approval: '网点经理' }
+                        ],
+                        case: '用户采购滚筒洗衣机，外包装纸箱完好，开箱后侧面板凹陷。配送员全程拍照取证，协商赔付商品售价 8% 补偿金，客户当场认可，无投诉升级。',
+                        note: '留存完整影像证据，避免后续纠纷；同步系统更新订单状态。'
+                    },
+                    {
+                        id: 's1-2',
+                        name: '外包装破损导致内部损坏',
+                        cause: '中转分拣、上楼搬运剐蹭撞击，外包装撕裂、穿孔，直接划伤、挤压家电机身。',
+                        steps: [
+                            '开箱前先拍摄破损外箱全貌，开箱后拍摄内机受损位置，分段录像留存；',
+                            '禁止引导客户先签收再处理，明确告知破损情况，拒绝强行交付；',
+                            '同步网点售后专员，同步破损照片、订单信息，申请售后工单；',
+                            '分档处置：轻微划伤可现场赔付；机身变形、零件断裂直接启动换新；',
+                            '订单标记货损滞留，暂停签收，待售后方案确认后再二次配送。'
+                        ],
+                        script: '非常抱歉，外包装搬运时破损伤到机器，您不用签收，我立刻上报公司给您安排维修或者换新，所有流程我们全程跟进，不用您费心。',
+                        compensation: [
+                            { level: '外观中度损伤', criteria: '划痕、凹陷明显', amount: '售价 10%-20%', approval: '网点经理' },
+                            { level: '机身变形/核心零件损坏', criteria: '影响使用功能', amount: '免费换新', approval: '区域负责人' }
+                        ],
+                        case: '冰箱外包装边角撕裂，箱体门板出现长划痕。配送员拍照上报网点，协商赔付 15% 货款，客户同意接受补偿正常收货。',
+                        note: '禁止引导客户先签收；全程分段录像；换新物流费用由我司承担。'
+                    },
+                    {
+                        id: 's1-3',
+                        name: '货物泡水受潮',
+                        cause: '雨天配送防雨防护不到位、仓库漏雨、干线车厢渗水，纸箱、家电电路、金属件受潮。',
+                        steps: [
+                            '现场隔离受潮货物，禁止通电测试，多角度拍摄水渍、受潮痕迹；',
+                            '立即联系网点调度，说明受潮程度，禁止交付客户；',
+                            '轻度受潮仅外壳水渍：烘干检查后协商补偿；电路进水直接办理退换；',
+                            '同步登记天气、运输环境，区分责任归属（仓库 / 干线 / 末端配送）；',
+                            '生成受潮专项台账，同步售后跟进检测、赔付流程。'
+                        ],
+                        script: '对不起，下雨途中货物进水受潮，电器进水存在安全隐患，绝对不能让您签收使用，我们马上给您调全新机器重新配送。',
+                        compensation: [
+                            { level: '外壳轻微水渍', criteria: '无电路损伤', amount: '售价 10%', approval: '网点经理' },
+                            { level: '内部电路进水/金属生锈', criteria: '存在安全隐患', amount: '无条件免费换新', approval: '区域负责人' }
+                        ],
+                        case: '雨天配送热水器，车厢缝隙漏水纸箱浸湿，内部电路板受潮。配送员当场拒收交付，网点次日调配新机上门重送，原货拉回返修。',
+                        note: '禁止通电测试；区分责任归属；受潮货物单独存放。'
+                    },
+                    {
+                        id: 's1-4',
+                        name: '配件缺失、错件少件',
+                        cause: '仓库打包漏装配件、同批次商品分拣混淆、中转过程小件配件脱落丢失。',
+                        steps: [
+                            '开箱对照出库配件清单逐项核对，记录缺失配件型号、数量，拍照留存清单；',
+                            '告知客户缺失配件明细，明确补发时效，不擅自承诺无期限等待；',
+                            '同步仓库备货，加急单独快递补发配件；',
+                            '配件缺失影响安装使用：协商补偿或预约二次上门安装；',
+                            '台账记录仓库打包失误，同步内部整改提醒。'
+                        ],
+                        script: '实在抱歉，仓库打包时遗漏配件，我已经立刻联系仓库加急单独给您寄出，3天内就能送到，到了我再来免费上门给您安装。',
+                        compensation: [
+                            { level: '小件配件漏发', criteria: '不影响主体使用', amount: '免费补发 + 50元服务补偿', approval: '网点客服' },
+                            { level: '核心大件配件缺失', criteria: '影响安装使用', amount: '整机换新或赔付货款 3%-8%', approval: '网点经理' }
+                        ],
+                        case: '购买空调缺少外机支架，配送员登记后仓库加急补发，同时赔付 50 元购物券，3天后上门完成全套安装。',
+                        note: '明确补发时效；核对清单并拍照；内部整改提醒。'
+                    }
+                ]
+            },
+            {
+                id: 'cat2',
+                name: '配送延误',
+                icon: 'fa-clock',
+                scenes: [
+                    {
+                        id: 's2-1',
+                        name: '不可抗力延误（暴雨、暴雪、道路封控）',
+                        cause: '极端天气、高速封路、城市交通临时管制，干线运输、末端派送无法按时抵达。',
+                        steps: [
+                            '预判延误提前 30 分钟电话 + 短信同步客户，说明延误原因、预计送达时间；',
+                            '系统订单标记 "不可抗力延误"，同步网点调度调整当日排班；',
+                            '客户不接受改期：登记预约次日优先配送，留存沟通记录；',
+                            '客服端接到催单投诉，调取路况、天气凭证，向客户解释免责事由；',
+                            '当日配送完成后台账备注不可抗力，免除配送员时效考核处罚。'
+                        ],
+                        script: '非常抱歉，前方道路临时管制 / 暴雨封路车辆无法通行，今天没法按时给您送到，我给您预约明天上午优先派送，耽误您时间实在不好意思。',
+                        compensation: [
+                            { level: '不可抗力延误', criteria: '客观天气/路况', amount: '无现金赔付；可赠30元内服务券', approval: '网点经理' }
+                        ],
+                        case: '本地突降暴雨城区积水封路，配送员提前致电全部客户改约次日配送，仅 1 位客户产生不满，赠送 30 元家电清洗券化解投诉。',
+                        note: '提前30分钟通知；保存路况/天气凭证；免除配送员时效考核。'
+                    },
+                    {
+                        id: 's2-2',
+                        name: '干线爆仓、中转积压延误',
+                        cause: '大促节点、节假日货量暴增，中转仓分拣堆压，货物无法按时分流至末端网点。',
+                        steps: [
+                            '网点客服每日同步干线到货进度，主动提前联系预约当日派送客户告知延期；',
+                            '配送员到达网点无货可装时，第一时间致电客户调整配送日期；',
+                            '区分短期积压（1天内送达）、长期积压（2天以上）分类处理；',
+                            '积压超 48 小时客户，登记专项安抚工单，同步售后跟进情绪；',
+                            '数据同步总部，反馈中转仓运力不足优化建议。'
+                        ],
+                        script: '实在抱歉，近期大促仓库货物积压，您的货品还在中转分拣，预计后天才能送达，我这边给您登记加急，到货第一时间优先给您派送。',
+                        compensation: [
+                            { level: '积压1天内', criteria: '正常延误', amount: '无现金赔付', approval: '—' },
+                            { level: '积压超48小时', criteria: '客户等待时间长', amount: '售价 2%-5% 优惠券（最高200元）', approval: '网点经理' }
+                        ],
+                        case: '618 大促中转仓爆仓，客户冰箱订单延误 3 天，网点赔付 120 元家电维修券，客户同意延期收货，无升级投诉。',
+                        note: '区分积压时长；超48小时主动安抚；反馈运力问题。'
+                    },
+                    {
+                        id: 's2-3',
+                        name: '客户预约时间冲突、临时改期导致延误',
+                        cause: '前期和客户约定配送时段，客户临时外出、上班、家中无人错过派送。',
+                        steps: [
+                            '抵达现场联系不上客户，多次拨打后短信告知本次派送作废；',
+                            '询问客户可收货新时段，精准记录同步调度系统修改预约时间；',
+                            '系统标记 "客户自主改期"，备注二次上门不收取额外配送费；',
+                            '客服回访确认新配送时间，避免再次出现时间冲突；',
+                            '禁止因客户改期产生负面情绪，不推诿、不指责客户。'
+                        ],
+                        script: '没关系，理解您临时有事不方便收货，您告诉我什么时间段在家，我重新给您登记预约，下次上门提前半小时再跟您确认一遍。',
+                        compensation: [
+                            { level: '客户自身原因改期', criteria: '非物流责任', amount: '无补偿，二次免费上门', approval: '—' }
+                        ],
+                        case: '客户预约下午 2 点配送彩电，临时加班无人在家，重新预约周日上午配送，配送员次日同步更新订单，准时完成派送。',
+                        note: '禁止负面情绪；提前半小时再确认；系统备注避免二次收费。'
+                    }
+                ]
+            },
+            {
+                id: 'cat3',
+                name: '入户难题',
+                icon: 'fa-door-open',
+                scenes: [
+                    {
+                        id: 's3-1',
+                        name: '楼道狭窄、步梯尺寸不足无法上楼',
+                        cause: '老小区楼道狭窄、转角过小、楼梯层高不足，冰箱、沙发、洗衣机等大件无法转弯搬运。',
+                        steps: [
+                            '抵达现场实地测量楼道、门洞尺寸，拍摄现场空间照片留存；',
+                            '现场和客户沟通三套方案：拆门拆窗搬运、吊装上楼、更换小型尺寸家电；',
+                            '若客户选择吊装，同步告知吊装服务收费标准；',
+                            '客户不接受额外费用、不更换型号：办理订单暂缓配送，协商退货；',
+                            '网点记录户型限制台账，后续同小区订单提前电话预判尺寸。'
+                        ],
+                        script: '我刚测量了楼道空间，大件没法正常抬上去，咱们有吊装、拆门两种上楼方案，我把收费标准给您说清楚，您看哪种方式更合适。',
+                        compensation: [
+                            { level: '户型尺寸不兼容', criteria: '客观环境限制', amount: '无赔付；若前端未提示，可减免50%吊装费', approval: '网点经理' }
+                        ],
+                        case: '老式 6 楼步梯楼道转角狭小，三门冰箱无法转弯，客户选择外墙吊装，网点因下单未提示尺寸，减免一半吊装费用。',
+                        note: '现场测量拍照；明示收费标准；建立户型台账。'
+                    },
+                    {
+                        id: 's3-2',
+                        name: '电梯狭小、载重不足无法装载大件',
+                        cause: '小区迷你观光梯、老旧电梯轿厢尺寸小、额定载重低，无法容纳冰箱、床垫等大件。',
+                        steps: [
+                            '现场测量电梯长宽、载重标识，拍照留存物业电梯参数；',
+                            '协商方案：拆分小件搬运、步梯人工上楼、吊装、更换小型家电；',
+                            '同步告知人工上楼阶梯收费标准，透明公示无隐形消费；',
+                            '客户拒绝付费上楼：登记订单，协商改期退货；',
+                            '网点建立小区电梯参数档案，后续下单提前提醒客户。'
+                        ],
+                        script: '小区电梯空间偏小放不下这款冰箱，走楼梯人工搬运需要收取阶梯服务费，价格都是公司统一标准，我给您详细算一下费用。',
+                        compensation: [
+                            { level: '电梯先天尺寸不足', criteria: '客观限制', amount: '无赔付；若商品页未提示，补贴30元搬运券', approval: '网点经理' }
+                        ],
+                        case: '小户型电梯放不下双开门冰箱，客户选择 6 楼人工搬运，网点补贴 30 元抵扣券抵消部分搬运费。',
+                        note: '测量电梯参数；公示阶梯费用；建立小区档案。'
+                    },
+                    {
+                        id: 's3-3',
+                        name: '小区门禁、物业管控禁止外来货车/搬运人员进入',
+                        cause: '高端小区封闭式管理、疫情管控、装修管控，货车禁入、搬运工无法进门。',
+                        steps: [
+                            '现场联系客户，由客户对接物业放行，登记访客信息；',
+                            '物业长期禁止货车：协商小区门口卸货，客户自行找人搬运上楼；',
+                            '客户无法协调物业：预约物业放行时段二次上门配送；',
+                            '禁止翻越围栏、违规闯入小区，避免和物业产生冲突；',
+                            '客服同步联系物业沟通长期配送通行规则。'
+                        ],
+                        script: '小区物业管控不让货车进入，麻烦您和物业沟通下放行，或者咱们把货放在小区门口，您安排人上楼搬运，我全程在这里等候。',
+                        compensation: [
+                            { level: '物业管控', criteria: '第三方限制', amount: '无现金赔付，免费二次上门', approval: '—' }
+                        ],
+                        case: '封闭式别墅区禁止货车入内，配送车停在园区门口，客户联系物业临时放行，完成家电入户配送。',
+                        note: '禁止冲突；联系客户协调；记录物业规则。'
+                    },
+                    {
+                        id: 's3-4',
+                        name: '室内户型门体过小、房门无法进入家电',
+                        cause: '室内入户门、卧室门宽度不足，大件家电拆包装后依旧无法进门。',
+                        steps: [
+                            '现场测量门洞宽度，拍摄房门、家电尺寸对比照片；',
+                            '沟通解决方案：临时拆卸房门、更换更小规格商品、外墙吊装；',
+                            '拆门产生拆装费用提前公示，明码标价；',
+                            '客户不同意改造房门：办理暂缓配送，支持无理由退货；',
+                            '同步记录户型门槛尺寸，完善前端下单尺寸提示库。'
+                        ],
+                        script: '家门宽度不够家电进去，咱们可以临时拆卸门框搬运，完工后帮您复原，拆装费用统一标准，您也可以选择更换小一号机型。',
+                        compensation: [
+                            { level: '门洞限制', criteria: '客观尺寸', amount: '无赔付；若商品页未标注入户尺寸，全额减免拆门费', approval: '网点经理' }
+                        ],
+                        case: '主卧房门宽度不足，滚筒洗衣机无法进门，配送团队拆卸门框入户，因商品页面无尺寸提示，免收拆门费用。',
+                        note: '测量拍照；明示拆门费；记录门槛尺寸。'
+                    }
+                ]
+            },
+            {
+                id: 'cat4',
+                name: '订单变动',
+                icon: 'fa-exchange-alt',
+                scenes: [
+                    {
+                        id: 's4-1',
+                        name: '客户要求同城/异地改收货地址',
+                        cause: '客户搬家、预留地址错误，派送途中临时申请更换收货地址。',
+                        steps: [
+                            '同城改址：联系调度重新规划路线，同步新地址至配送终端，无额外收费；',
+                            '跨城市异地改址：告知客户跨区域干线差价，确认客户承担运费后中转调货；',
+                            '客户拒绝承担异地运费：维持原地址配送或办理退货；',
+                            '系统更新订单收货地址，新旧地址全部备注留存；',
+                            '客服回访确认新地址无误，避免二次配送出错。'
+                        ],
+                        script: '没问题，同城更换地址不收取额外配送费，我马上同步调度调整路线，准时给您送到新地址；如果是跨城市改地址会产生干线运费，我给您说明收费标准。',
+                        compensation: [
+                            { level: '同城改址', criteria: '同一城市', amount: '无费用，无赔付', approval: '—' },
+                            { level: '异地改址', criteria: '跨城市', amount: '差价由客户承担', approval: '—' }
+                        ],
+                        case: '客户原定老小区收货，中途搬家同城新小区，配送员同步调度更改地址，正常完成派送，未加收费用。',
+                        note: '明确告知异地差价；新旧地址备注；客服回访确认。'
+                    },
+                    {
+                        id: 's4-2',
+                        name: '客户无理由现场拒收商品',
+                        cause: '客户个人喜好改变、临时不需要家电，未开箱直接拒收。',
+                        steps: [
+                            '现场耐心询问拒收真实原因，全程录音留存沟通内容，不与客户争执；',
+                            '区分无理由拒收 / 商品质量问题拒收，分别登记台账；',
+                            '告知客户无理由拒收会产生返程物流费用，明确扣费标准；',
+                            '客户确认拒收后，货物原路拉回网点入库，系统标记退货工单；',
+                            '客服跟进线上退款流程，同步告知退款到账时效。'
+                        ],
+                        script: '理解您现在暂时不需要这款家电，拒收没问题，只是商品返程会产生物流成本，我跟您说下对应的退费扣除标准，后续退款会按时返还到您账户。',
+                        compensation: [
+                            { level: '个人原因无理由拒收', criteria: '非质量问题', amount: '扣除返程物流费', approval: '网点客服' },
+                            { level: '商品破损/物流问题拒收', criteria: '我方责任', amount: '全额退款无扣费', approval: '网点经理' }
+                        ],
+                        case: '客户购买沙发到货后不喜欢款式现场拒收，网点按规则扣除返程物流费，剩余货款 3 个工作日原路退回。',
+                        note: '全程录音；区分拒收原因；明确扣费标准。'
+                    },
+                    {
+                        id: 's4-3',
+                        name: '商品存在质量/物流问题，客户合理拒收',
+                        cause: '货物破损、错件、受潮，客户担心商品无法正常使用，合理拒绝签收。',
+                        steps: [
+                            '现场完整取证破损、错件凭证，主动认同客户拒收诉求，不强行劝说签收；',
+                            '立刻同步网点售后，启动换新 / 退款工单；',
+                            '询问客户需求：重新发货、全额退款二选一；',
+                            '货物直接拉回网点隔离存放，不滞留客户家中；',
+                            '全程跟进售后流程，主动同步处理进度给客户。'
+                        ],
+                        script: '您拒收完全合理，货物运输出现问题是我们的责任，我马上给您登记，您看是重新发一台全新的，还是直接给您办理全额退款？',
+                        compensation: [
+                            { level: '物流/质量问题拒收', criteria: '我方责任', amount: '全额退款无扣费；补发新机则额外赔付售价3%补偿券', approval: '网点经理' }
+                        ],
+                        case: '电视外包装严重破损，客户拒收，配送员登记换新，3 日后新机送达，额外赔付 80 元家电保养券。',
+                        note: '主动认同客户；不强行签收；货物拉回隔离。'
+                    },
+                    {
+                        id: 's4-4',
+                        name: '客户电话失联、关机、空号，多次联系不上',
+                        cause: '客户预留手机号错误、手机关机、停机、长期无人接听，无法确认配送时间。',
+                        steps: [
+                            '首次拨打无人接听，间隔 5 分钟二次呼叫，同步短信告知配送单号、现场位置；',
+                            '连续 3 次联系失败，现场拍摄定位、货物照片留存凭证；',
+                            '货物拉回网点暂存，系统标记 "客户失联异常"；',
+                            '客服调取预留备用手机号持续联系客户；',
+                            '失联超 3 天未取得联系，主动致电平台申请暂缓订单或退货。'
+                        ],
+                        script: '之前多次联系您电话无人接听，货品已经拉回网点妥善保管，您现在告诉我收货时间，我第一时间给您上门派送。',
+                        compensation: [
+                            { level: '客户预留电话错误', criteria: '客户责任', amount: '无赔付', approval: '—' },
+                            { level: '系统录入错误', criteria: '我方责任', amount: '免费二次配送 + 20元服务券', approval: '网点经理' }
+                        ],
+                        case: '客户下单预留空号，配送员三次拨打无果，货物暂存网点，客服通过下单平台联系上客户，次日免费二次派送并赠送 20 元优惠券。',
+                        note: '三次联系失败后拉回；区分责任；超3天申请暂缓。'
+                    }
+                ]
+            },
+            {
+                id: 'cat5',
+                name: '售后纠纷',
+                icon: 'fa-handshake',
+                scenes: [
+                    {
+                        id: 's5-1',
+                        name: '安装条件不达标，无法现场安装引发争议',
+                        cause: '客户家中无电源、无排水孔、墙面承重不足，不满足家电安装安全标准。',
+                        steps: [
+                            '现场逐一排查安装环境，拍照记录不达标点位，逐条告知客户整改要求；',
+                            '提供整改方案、整改周期，不违规强行安装规避安全事故；',
+                            '客户完成整改后，登记预约二次上门安装，不收取二次上门费；',
+                            '客户拒绝整改、要求强行安装，明确告知安全风险并拒绝操作；',
+                            '网点台账记录环境不达标订单，前端下单提前提示安装条件。'
+                        ],
+                        script: '目前家里缺少排水 / 墙面承重不够，强行安装会存在漏水、掉落风险，您按照标准整改完成后，我再来免费上门给您安装。',
+                        compensation: [
+                            { level: '客户环境不达标', criteria: '客观条件', amount: '无赔付；若页面未标注，补贴30元配件券', approval: '网点经理' }
+                        ],
+                        case: '洗衣机安装位置无排水口，客户不愿改造水管，协商客户改造完成后，配送安装师傅免费二次上门服务。',
+                        note: '不违规强行安装；明确安全风险；记录环境条件。'
+                    },
+                    {
+                        id: 's5-2',
+                        name: '配送超时，客户时效投诉',
+                        cause: '网点排班失误、车辆调度延迟、内部操作失误，超出和客户约定配送时段。',
+                        steps: [
+                            '第一时间诚恳致歉，主动说明延误内部原因，不找客观借口推诿；',
+                            '实时查询车辆位置，告知精确抵达时间，持续同步进度；',
+                            '送达后主动提供时效补偿方案，化解客户不满；',
+                            '客服登记时效投诉工单，同步网点调度优化排班；',
+                            '内部复盘调度失误，优化次日车辆分配计划。'
+                        ],
+                        script: '非常抱歉我们内部调度安排失误，耽误您收货时间，这是我们的问题，我给您申请对应的补偿，后续配送一定提前确认好时间准时上门。',
+                        compensation: [
+                            { level: '超时1-3小时', criteria: '人为调度失误', amount: '30-80元服务券', approval: '网点经理' },
+                            { level: '超时半天以上', criteria: '严重延误', amount: '售价3%-5%现金补偿', approval: '区域负责人' }
+                        ],
+                        case: '网点排班出错，冰箱配送超时 4 小时，客户投诉时效问题，网点赔付 100 元家电清洗券，客户撤销投诉。',
+                        note: '诚恳致歉；实时同步位置；内部复盘优化。'
+                    },
+                    {
+                        id: 's5-3',
+                        name: '配送人员服务态度、沟通冲突引发投诉',
+                        cause: '一线人员语气生硬、与客户争执、服务消极，造成客户服务类投诉。',
+                        steps: [
+                            '网点客服 2 小时内回访客户，完整倾听客户诉求，代表物流诚恳道歉；',
+                            '调取配送通话录音、现场记录，核实服务问题，对配送人员内部培训整改；',
+                            '主动提供安抚补偿，降低投诉升级风险；',
+                            '同步对涉事配送员开展服务礼仪复训；',
+                            '知识库更新高频沟通话术，全员统一标准化沟通规范。'
+                        ],
+                        script: '非常抱歉师傅现场沟通方式让您不舒服，我们已经严肃提醒整改，给您带来不好的体验，特意为您申请补偿，希望能得到您的谅解。',
+                        compensation: [
+                            { level: '服务态度问题属实', criteria: '核实确认', amount: '50-150元家电服务券', approval: '网点经理' }
+                        ],
+                        case: '配送师傅沟通急躁引发客户不满投诉，网点经理致电致歉，赔付 80 元维修券，并安排该配送员参加服务礼仪培训。',
+                        note: '2小时内回访；调取录音；内部培训；更新话术库。'
+                    },
+                    {
+                        id: 's5-4',
+                        name: '安装规格、收费标准产生客户争议',
+                        cause: '安装配件收费、加长管线费用客户不知情，对收费标准产生质疑纠纷。',
+                        steps: [
+                            '现场提前出示统一价目表，逐项告知客户所需配件、对应收费，确认同意再施工；',
+                            '客户对收费存疑，暂停安装，线上调取总部统一收费标准出示给客户；',
+                            '存在乱加价情况：当场减免超额收费，内部追责安装人员；',
+                            '客户不接受收费方案：协商简化安装方案，减少配件使用；',
+                            '完善前端下单页面，提前公示安装耗材收费标准。'
+                        ],
+                        script: '所有配件管线都是总部统一公示定价，价目表我现在给您看，每一笔收费都明码标价，没有隐形加价，您确认需要我们再施工。',
+                        compensation: [
+                            { level: '未提前告知私自加价', criteria: '客户投诉', amount: '全额免除对应费用 + 50元安抚券', approval: '网点经理' },
+                            { level: '客户知情后消费', criteria: '无争议', amount: '无赔付', approval: '—' }
+                        ],
+                        case: '空调加长管线未提前告知价格，客户产生争议，网点免除管线全部费用，额外赠送家电清洗服务。',
+                        note: '提前出示价目表；收费存疑则暂停；完善前端公示。'
+                    }
+                ]
+            }
+        ];
+
+        // ============================================================
+        // 2. 渲染左侧导航树
+        // ============================================================
+        const navTree = document.getElementById('navTree');
+        let activeSceneId = null; // 当前选中的场景ID
+
+        function renderNav() {
+            let html = '';
+            knowledgeData.forEach(cat => {
+                const hasScenes = cat.scenes && cat.scenes.length > 0;
+                html += `<li class="category">`;
+                html += `<div class="category-header" data-cat-id="${cat.id}">`;
+                html += `<i class="fas ${cat.icon}"></i> ${cat.name}`;
+                html += `<span class="arrow open"><i class="fas fa-chevron-right"></i></span>`;
+                html += `</div>`;
+                html += `<ul class="scene-list open">`;
+                if (hasScenes) {
+                    cat.scenes.forEach(scene => {
+                        const activeClass = (scene.id === activeSceneId) ? 'active' : '';
+                        html += `<li class="scene-item ${activeClass}" data-scene-id="${scene.id}">`;
+                        html += `<i class="fas fa-circle" style="font-size:6px;color:var(--primary);"></i> ${scene.name}`;
+                        html += `</li>`;
+                    });
+                } else {
+                    html += `<li style="padding:6px 14px;color:var(--text-secondary);font-size:13px;">暂无场景</li>`;
+                }
+                html += `</ul>`;
+                html += `</li>`;
+            });
+            navTree.innerHTML = html;
+
+            // 绑定点击事件：分类展开/收起
+            document.querySelectorAll('.category-header').forEach(header => {
+                header.addEventListener('click', function(e) {
+                    const list = this.nextElementSibling;
+                    const arrow = this.querySelector('.arrow');
+                    if (list) {
+                        list.classList.toggle('open');
+                        arrow.classList.toggle('open');
+                    }
+                });
+            });
+
+            // 绑定点击事件：场景选中
+            document.querySelectorAll('.scene-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const sceneId = this.dataset.sceneId;
+                    if (sceneId) {
+                        selectScene(sceneId);
+                    }
+                });
+            });
+        }
+
+        // ============================================================
+        // 3. 选择场景，更新右侧
+        // ============================================================
+        function selectScene(sceneId) {
+            // 查找场景数据
+            let foundScene = null;
+            let foundCategory = null;
+            for (let cat of knowledgeData) {
+                const scene = cat.scenes.find(s => s.id === sceneId);
+                if (scene) {
+                    foundScene = scene;
+                    foundCategory = cat;
+                    break;
+                }
+            }
+            if (!foundScene) return;
+
+            activeSceneId = sceneId;
+
+            // 更新左侧高亮
+            document.querySelectorAll('.scene-item').forEach(el => {
+                el.classList.toggle('active', el.dataset.sceneId === sceneId);
+            });
+
+            // 更新面包屑
+            document.getElementById('bcCategory').textContent = foundCategory.name;
+            document.getElementById('bcScene').textContent = foundScene.name;
+
+            // 更新详情
+            renderDetail(foundScene, foundCategory);
+
+            // 滚动到顶部
+            document.getElementById('contentArea').scrollTop = 0;
+        }
+
+        // ============================================================
+        // 4. 渲染详情（6大模块）
+        // ============================================================
+        function renderDetail(scene, category) {
+            const card = document.getElementById('detailCard');
+
+            // 构建赔付表格
+            let payHtml = '';
+            if (scene.compensation && scene.compensation.length > 0) {
+                payHtml = `<table class="pay-table">
+                    <thead><tr><th>等级</th><th>判定标准</th><th>金额</th><th>审批权限</th></tr></thead>
+                    <tbody>`;
+                scene.compensation.forEach(item => {
+                    payHtml += `<tr><td>${item.level}</td><td>${item.criteria}</td><td>${item.amount}</td><td>${item.approval}</td></tr>`;
+                });
+                payHtml += `</tbody></table>`;
+            } else {
+                payHtml = `<span style="color:var(--text-secondary);">无赔付标准</span>`;
+            }
+
+            // 处置步骤列表
+            let stepsHtml = '';
+            if (scene.steps && scene.steps.length) {
+                stepsHtml = `<ol>${scene.steps.map(s => `<li>${s}</li>`).join('')}</ol>`;
+            } else {
+                stepsHtml = `<span style="color:var(--text-secondary);">暂无步骤</span>`;
+            }
+
+            // 话术 + 复制按钮
+            const scriptWithCopy = `${scene.script || ''} <button class="copy-btn" onclick="copyScript(\`${scene.script || ''}\`)"><i class="fas fa-copy"></i> 复制</button>`;
+
+            const html = `
+                <div class="scene-title">
+                    <span>${scene.name}</span>
+                    <span class="tag">${category.name}</span>
+                </div>
+                <div class="module-grid">
+                    <div class="module-item">
+                        <div class="mod-title"><i class="fas fa-exclamation-triangle"></i> ① 成因说明</div>
+                        <div class="mod-body">${scene.cause || '—'}</div>
+                    </div>
+                    <div class="module-item">
+                        <div class="mod-title"><i class="fas fa-list-ol"></i> ② 处置步骤</div>
+                        <div class="mod-body">${stepsHtml}</div>
+                    </div>
+                    <div class="module-item">
+                        <div class="mod-title"><i class="fas fa-comment"></i> ③ 安抚话术</div>
+                        <div class="mod-body">${scriptWithCopy}</div>
+                    </div>
+                    <div class="module-item">
+                        <div class="mod-title"><i class="fas fa-hand-holding-usd"></i> ④ 赔付标准</div>
+                        <div class="mod-body">${payHtml}</div>
+                    </div>
+                    <div class="module-item">
+                        <div class="mod-title"><i class="fas fa-clipboard-check"></i> ⑤ 实操案例</div>
+                        <div class="mod-body">${scene.case || '—'}</div>
+                    </div>
+                    <div class="module-item note">
+                        <div class="mod-title"><i class="fas fa-exclamation-circle"></i> ⑥ 注意事项</div>
+                        <div class="mod-body">${scene.note || '无特殊注意事项'}</div>
+                    </div>
+                </div>
+            `;
+            card.innerHTML = html;
+
+            // 更新反馈模态框中的场景名称
+            document.getElementById('modalSceneName').textContent = scene.name;
+        }
+
+        // ============================================================
+        // 5. 全局复制话术函数
+        // ============================================================
+        window.copyScript = function(text) {
+            if (!text) return;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('✅ 话术已复制到剪贴板');
+                }).catch(() => fallbackCopy(text));
+            } else {
+                fallbackCopy(text);
+            }
+        };
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            alert('✅ 话术已复制到剪贴板');
+        }
+
+        // ============================================================
+        // 6. 反馈弹窗
+        // ============================================================
+        const modal = document.getElementById('feedbackModal');
+        const feedbackBtn = document.getElementById('feedbackBtn');
+        const modalCancel = document.getElementById('modalCancel');
+        const modalSubmit = document.getElementById('modalSubmit');
+        const fbText = document.getElementById('fbText');
+
+        feedbackBtn.addEventListener('click', () => {
+            // 如果当前没有选中场景，提示
+            if (!activeSceneId) {
+                alert('请先选择一个场景再提交优化建议。');
+                return;
+            }
+            modal.classList.add('active');
+            fbText.value = '';
+        });
+
+        modalCancel.addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('active');
+        });
+
+        modalSubmit.addEventListener('click', () => {
+            const content = fbText.value.trim();
+            if (!content) {
+                alert('请输入建议内容');
+                return;
+            }
+            // 模拟提交
+            alert('✅ 感谢您的反馈！建议已记录，将进入月度审核流程。');
+            modal.classList.remove('active');
+            fbText.value = '';
+        });
+
+        // ============================================================
+        // 7. 初始化：默认选中第一个场景
+        // ============================================================
+        function init() {
+            renderNav();
+            // 默认选中第一个场景
+            if (knowledgeData.length > 0 && knowledgeData[0].scenes.length > 0) {
+                const firstScene = knowledgeData[0].scenes[0];
+                selectScene(firstScene.id);
+            } else {
+                // 显示空状态
+                document.getElementById('detailCard').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-box"></i>
+                        <p>暂无场景数据</p>
+                    </div>
+                `;
+            }
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
